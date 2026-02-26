@@ -1,0 +1,20 @@
+{
+  "name": "pomodoro",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A premium Pomodoro timer with task tagging, statistics, ambient sounds, and themes",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.0"
+  }
+}
