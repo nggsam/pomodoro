@@ -7,12 +7,14 @@ import { createTaskManager } from './tasks.js';
 import { createStatsManager } from './stats.js';
 import { createSoundManager } from './sounds.js';
 import { createSettingsManager } from './settings.js';
+import { createGardenManager } from './garden.js';
 
 // ---- Managers ----
 const settings = createSettingsManager();
 const tasks = createTaskManager();
 const stats = createStatsManager();
 const sounds = createSoundManager();
+const garden = createGardenManager();
 
 // ---- DOM References ----
 const $ = (sel) => document.querySelector(sel);
@@ -38,6 +40,10 @@ const statMinutes = $('#stat-minutes');
 const statStreak = $('#stat-streak');
 const statBest = $('#stat-best');
 const statsHistory = $('#stats-history');
+
+const gardenContainer = $('#garden-container');
+const gardenTrees = $('#garden-trees');
+const gardenCount = $('#garden-count');
 
 const btnSettings = $('#btn-settings');
 const settingsModal = $('#settings-modal');
@@ -96,6 +102,10 @@ function handleTick({ remaining, total, state }) {
 }
 
 function handleComplete({ state, completedPomodoros }) {
+    // Plant a tree for every completed session (work or break)
+    garden.plantTree(true);
+    updateGardenUI();
+
     if (state === STATES.WORK) {
         const s = settings.getAll();
         stats.record(s.workDuration * 60, tasks.getActive()?.id);
@@ -112,6 +122,12 @@ function handleComplete({ state, completedPomodoros }) {
             new Notification('Break Over! 💪', { body: 'Time to focus.' });
         }
     }
+}
+
+function updateGardenUI() {
+    const count = garden.getTreeCount();
+    gardenCount.textContent = count;
+    gardenContainer.classList.toggle('garden--has-trees', count > 0);
 }
 
 function handleStateChange({ from, to }) {
@@ -189,7 +205,15 @@ btnReset.addEventListener('click', () => {
 });
 
 btnSkip.addEventListener('click', () => {
+    const { state: prevState } = timer.getState();
     timer.skip();
+
+    // Plant a tree when skipping (skip doesn't trigger onComplete)
+    if (prevState !== STATES.IDLE) {
+        garden.plantTree(true);
+        updateGardenUI();
+    }
+
     const { running } = timer.getState();
     updatePlayPauseIcon(running);
     if (!running) sounds.stop();
@@ -392,6 +416,10 @@ function init() {
     // Render
     renderTasks();
     renderStats();
+
+    // Init garden
+    garden.init(gardenTrees);
+    updateGardenUI();
 }
 
 init();
