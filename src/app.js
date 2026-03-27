@@ -235,12 +235,36 @@ taskList.addEventListener('click', (e) => {
 
 taskForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = taskInput.value.trim();
-    if (!name) return;
-    const task = tasks.add(name);
-    tasks.setActive(task.id);
+    const value = taskInput.value.trim();
+    if (!value) return;
+
+    const lines = value.split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+    if (lines.length === 0) return;
+
+    let firstAddedTask = null;
+    lines.forEach((line, index) => {
+        const task = tasks.add(line);
+        if (index === 0) {
+            firstAddedTask = task;
+        }
+    });
+
+    if (firstAddedTask) {
+        tasks.setActive(firstAddedTask.id);
+    }
+
     taskInput.value = '';
     renderTasks();
+});
+
+taskInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        taskForm.requestSubmit();
+    }
 });
 
 function escapeHtml(str) {

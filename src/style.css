@@ -378,6 +378,7 @@ body {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  align-items: flex-start;
 }
 
 .task-form__input {
@@ -391,6 +392,8 @@ body {
   font-family: var(--font-family);
   transition: border-color var(--transition);
   outline: none;
+  resize: vertical;
+  min-height: 42px;
 }
 
 .task-form__input::placeholder { color: var(--text-muted); }
@@ -402,6 +405,7 @@ body {
   border: none;
   border-radius: var(--radius-sm);
   width: 40px;
+  height: 42px;
   font-size: 1.3rem;
   font-weight: 700;
   cursor: pointer;
