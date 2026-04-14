@@ -25,11 +25,12 @@ describe('TaskManager', () => {
     });
 
     describe('complete', () => {
-        it('marks task as completed', () => {
+        it('toggles completion status', () => {
             const task = tm.add('Test task');
             tm.complete(task.id);
-            const updated = tm.getAll().find((t) => t.id === task.id);
-            expect(updated.completed).toBe(true);
+            expect(tm.getAll().find((t) => t.id === task.id).completed).toBe(true);
+            tm.complete(task.id);
+            expect(tm.getAll().find((t) => t.id === task.id).completed).toBe(false);
         });
     });
 
