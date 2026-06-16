@@ -238,7 +238,9 @@ taskForm.addEventListener('submit', (e) => {
     const name = taskInput.value.trim();
     if (!name) return;
     const task = tasks.add(name);
-    tasks.setActive(task.id);
+    if (!tasks.getActive()) {
+        tasks.setActive(task.id);
+    }
     taskInput.value = '';
     renderTasks();
 });
