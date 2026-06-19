@@ -692,3 +692,27 @@ body {
 .task-list::-webkit-scrollbar { width: 4px; }
 .task-list::-webkit-scrollbar-track { background: transparent; }
 .task-list::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 4px; }
+
+/* --- Mobile Optimizations --- */
+@media (pointer: coarse) {
+  .task-item__delete {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .task-item__check {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sound-btn {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+}
+
