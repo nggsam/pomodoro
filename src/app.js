@@ -206,14 +206,24 @@ function renderTasks() {
         li.className = `task-item${t.completed ? ' completed' : ''}${active && active.id === t.id ? ' active' : ''}`;
         li.innerHTML = `
       <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
-      <span class="task-item__name">${escapeHtml(t.name)}</span>
+      <span class="task-item__name" data-action="edit" data-id="${t.id}">${escapeHtml(t.name)}</span>
       <span class="task-item__count">🍅 ${t.pomodoros}</span>
       <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
     `;
         // Click to set active
         li.addEventListener('click', (e) => {
-            if (e.target.dataset.action) return;
+            if (e.target.dataset.action === 'complete' || e.target.dataset.action === 'delete') return;
+            if (e.target.tagName === 'INPUT') return;
+            
             tasks.setActive(t.id);
+            
+            if (e.target.dataset.action === 'edit') {
+                // Update active classes manually to avoid re-rendering and destroying the input we're about to create
+                document.querySelectorAll('.task-item').forEach(el => el.classList.remove('active'));
+                li.classList.add('active');
+                return;
+            }
+            
             renderTasks();
         });
         taskList.appendChild(li);
@@ -227,10 +237,64 @@ taskList.addEventListener('click', (e) => {
 
     if (action === 'complete') {
         tasks.complete(id);
+        renderTasks();
     } else if (action === 'delete') {
         tasks.remove(id);
+        renderTasks();
+    } else if (action === 'edit') {
+        const span = e.target;
+        const currentName = span.textContent;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = currentName;
+        input.className = 'task-item__edit-input';
+        
+        // Match span styles to avoid layout shift
+        const computedStyle = window.getComputedStyle(span);
+        input.style.fontFamily = computedStyle.fontFamily;
+        input.style.fontSize = computedStyle.fontSize;
+        input.style.fontWeight = computedStyle.fontWeight;
+        input.style.padding = '0';
+        input.style.margin = '0';
+        input.style.border = 'none';
+        input.style.outline = 'none';
+        input.style.background = 'transparent';
+        input.style.color = 'inherit';
+        input.style.width = '100%';
+        input.style.flex = '1';
+        input.style.minWidth = '0';
+        
+        span.replaceWith(input);
+        input.focus();
+        input.select();
+
+        let saved = false;
+
+        function saveEdit() {
+            if (saved) return;
+            saved = true;
+            const newName = input.value.trim();
+            if (newName) {
+                tasks.updateName(id, newName);
+            }
+            renderTasks();
+        }
+
+        function cancelEdit() {
+            if (saved) return;
+            saved = true;
+            renderTasks();
+        }
+
+        input.addEventListener('blur', saveEdit);
+        input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+                saveEdit();
+            } else if (ev.key === 'Escape') {
+                cancelEdit();
+            }
+        });
     }
-    renderTasks();
 });
 
 taskForm.addEventListener('submit', (e) => {

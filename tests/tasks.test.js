@@ -97,3 +97,19 @@ describe('TaskManager', () => {
         });
     });
 });
+
+describe('updateName', () => {
+    it('updates task name', () => {
+        const tm = createTaskManager();
+        const task = tm.add('Old Name');
+        tm.updateName(task.id, 'New Name');
+        expect(tm.getAll().find((t) => t.id === task.id).name).toBe('New Name');
+    });
+
+    it('rejects empty strings', () => {
+        const tm = createTaskManager();
+        const task = tm.add('Old Name');
+        tm.updateName(task.id, '   ');
+        expect(tm.getAll().find((t) => t.id === task.id).name).toBe('Old Name');
+    });
+});
