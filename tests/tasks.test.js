@@ -95,5 +95,27 @@ describe('TaskManager', () => {
             expect(tm2.getAll()).toHaveLength(1);
             expect(tm2.getAll()[0].name).toBe('Saved task');
         });
+
+        it('persists active task to localStorage', () => {
+            const task = tm.add('Persist active');
+            tm.setActive(task.id);
+            const tm2 = createTaskManager();
+            expect(tm2.getActive().id).toBe(task.id);
+        });
+
+        it('clears active task from localStorage if task is deleted', () => {
+            const task = tm.add('Delete active');
+            tm.setActive(task.id);
+            tm.remove(task.id);
+            const tm2 = createTaskManager();
+            expect(tm2.getActive()).toBeNull();
+        });
+
+        it('ignores stale active task id in localStorage', () => {
+            localStorage.setItem('pomodoro_active_task', 'non-existent-id');
+            const tm2 = createTaskManager();
+            expect(tm2.getActive()).toBeNull();
+            expect(localStorage.getItem('pomodoro_active_task')).toBeNull();
+        });
     });
 });
