@@ -4,6 +4,7 @@
  */
 
 const STORAGE_KEY = 'pomodoro_tasks';
+const ACTIVE_TASK_KEY = 'pomodoro_active_task';
 
 function loadTasks() {
     try {
@@ -20,7 +21,12 @@ function saveTasks(tasks) {
 
 export function createTaskManager() {
     let tasks = loadTasks();
-    let activeTaskId = null;
+    let activeTaskId = localStorage.getItem(ACTIVE_TASK_KEY) || null;
+
+    if (activeTaskId && !tasks.find(t => t.id === activeTaskId)) {
+        activeTaskId = null;
+        localStorage.removeItem(ACTIVE_TASK_KEY);
+    }
 
     function getAll() {
         return [...tasks];
@@ -32,6 +38,11 @@ export function createTaskManager() {
 
     function setActive(id) {
         activeTaskId = id;
+        if (id) {
+            localStorage.setItem(ACTIVE_TASK_KEY, id);
+        } else {
+            localStorage.removeItem(ACTIVE_TASK_KEY);
+        }
     }
 
     function add(name) {
@@ -58,7 +69,10 @@ export function createTaskManager() {
 
     function remove(id) {
         tasks = tasks.filter((t) => t.id !== id);
-        if (activeTaskId === id) activeTaskId = null;
+        if (activeTaskId === id) {
+            activeTaskId = null;
+            localStorage.removeItem(ACTIVE_TASK_KEY);
+        }
         saveTasks(tasks);
     }
 
@@ -90,4 +104,4 @@ export function createTaskManager() {
     };
 }
 
-export { STORAGE_KEY };
+export { STORAGE_KEY, ACTIVE_TASK_KEY };
