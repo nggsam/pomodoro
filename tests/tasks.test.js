@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createTaskManager, STORAGE_KEY } from '../src/tasks.js';
+import { createTaskManager, STORAGE_KEY, ACTIVE_TASK_KEY } from '../src/tasks.js';
 
 describe('TaskManager', () => {
     let tm;
@@ -94,6 +94,33 @@ describe('TaskManager', () => {
             const tm2 = createTaskManager();
             expect(tm2.getAll()).toHaveLength(1);
             expect(tm2.getAll()[0].name).toBe('Saved task');
+        });
+
+        it('persists active task ID to localStorage', () => {
+            const task = tm.add('Active persist task');
+            tm.setActive(task.id);
+            expect(localStorage.getItem(ACTIVE_TASK_KEY)).toBe(task.id);
+        });
+
+        it('loads active task ID from localStorage', () => {
+            const task = tm.add('Saved active task');
+            tm.setActive(task.id);
+            const tm2 = createTaskManager();
+            expect(tm2.getActive().id).toBe(task.id);
+        });
+
+        it('clears active task ID from localStorage when task is removed', () => {
+            const task = tm.add('To be removed active task');
+            tm.setActive(task.id);
+            tm.remove(task.id);
+            expect(localStorage.getItem(ACTIVE_TASK_KEY)).toBeNull();
+        });
+
+        it('ignores active task ID from localStorage if task no longer exists', () => {
+            localStorage.setItem(ACTIVE_TASK_KEY, 'stale-id');
+            const tm2 = createTaskManager();
+            expect(tm2.getActive()).toBeNull();
+            expect(localStorage.getItem(ACTIVE_TASK_KEY)).toBeNull();
         });
     });
 });
