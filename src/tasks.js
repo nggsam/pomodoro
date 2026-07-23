@@ -62,18 +62,18 @@ export function createTaskManager() {
         saveTasks(tasks);
     }
 
-    function incrementPomodoro(id) {
+    function incrementPomodoro(id, amount = 1) {
         const task = tasks.find((t) => t.id === id);
         if (task) {
-            task.pomodoros++;
+            task.pomodoros = Number((task.pomodoros + amount).toFixed(2));
             saveTasks(tasks);
         }
         return task;
     }
 
-    function incrementActivePomodoro() {
+    function incrementActivePomodoro(amount = 1) {
         if (activeTaskId) {
-            return incrementPomodoro(activeTaskId);
+            return incrementPomodoro(activeTaskId, amount);
         }
         return null;
     }

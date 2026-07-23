@@ -61,6 +61,7 @@ const timer = createTimer({
     onTick: handleTick,
     onComplete: handleComplete,
     onStateChange: handleStateChange,
+    onInterrupted: handleInterrupted,
 });
 
 // ---- Helpers ----
@@ -95,11 +96,12 @@ function handleTick({ remaining, total, state }) {
     document.title = `${formatTime(remaining)} — Pomodoro`;
 }
 
-function handleComplete({ state, completedPomodoros }) {
+function handleComplete({ state, completedPomodoros, elapsed }) {
     if (state === STATES.WORK) {
         const s = settings.getAll();
-        stats.record(s.workDuration * 60, tasks.getActive()?.id);
-        tasks.incrementActivePomodoro();
+        const recordDuration = (elapsed !== undefined) ? elapsed : (s.workDuration * 60);
+        stats.record(recordDuration, tasks.getActive()?.id);
+        tasks.incrementActivePomodoro(recordDuration / (s.workDuration * 60));
         renderStats();
         renderTasks();
 
@@ -112,6 +114,14 @@ function handleComplete({ state, completedPomodoros }) {
             new Notification('Break Over! 💪', { body: 'Time to focus.' });
         }
     }
+}
+
+function handleInterrupted({ elapsed }) {
+    const s = settings.getAll();
+    stats.record(elapsed, tasks.getActive()?.id);
+    tasks.incrementActivePomodoro(elapsed / (s.workDuration * 60));
+    renderStats();
+    renderTasks();
 }
 
 function handleStateChange({ from, to }) {
