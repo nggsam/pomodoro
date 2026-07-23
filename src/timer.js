@@ -35,11 +35,14 @@ export function createTimer(options = {}) {
     let completedPomodoros = 0;
     let intervalId = null;
     let running = false;
+    let elapsedRecorded = 0;
+    let isSkipping = false;
 
     const callbacks = {
         onTick: options.onTick || (() => { }),
         onComplete: options.onComplete || (() => { }),
         onStateChange: options.onStateChange || (() => { }),
+        onInterrupted: options.onInterrupted || (() => { }),
     };
 
     function getDuration(s) {
@@ -51,11 +54,23 @@ export function createTimer(options = {}) {
         }
     }
 
+    function checkAndTriggerInterruption() {
+        if (running && state === STATES.WORK && remaining > 0 && !isSkipping) {
+            const currentElapsed = total - remaining;
+            const unrecorded = currentElapsed - elapsedRecorded;
+            if (unrecorded >= 60) {
+                callbacks.onInterrupted({ elapsed: unrecorded, remaining, total });
+                elapsedRecorded += unrecorded;
+            }
+        }
+    }
+
     function transitionTo(newState) {
         const from = state;
         state = newState;
         total = getDuration(newState);
         remaining = total;
+        elapsedRecorded = 0;
         callbacks.onStateChange({ from, to: newState });
     }
 
@@ -77,7 +92,11 @@ export function createTimer(options = {}) {
             if (completedState === STATES.WORK) {
                 completedPomodoros++;
             }
-            callbacks.onComplete({ state: completedState, completedPomodoros });
+            const payload = { state: completedState, completedPomodoros };
+            if (elapsedRecorded > 0) {
+                payload.elapsed = total - elapsedRecorded;
+            }
+            callbacks.onComplete(payload);
 
             const next = nextState();
             transitionTo(next);
@@ -101,6 +120,7 @@ export function createTimer(options = {}) {
 
     function pause() {
         if (!running) return;
+        checkAndTriggerInterruption();
         running = false;
         clearInterval(intervalId);
         intervalId = null;
@@ -116,10 +136,13 @@ export function createTimer(options = {}) {
         remaining = config.workDuration;
         total = config.workDuration;
         completedPomodoros = 0;
+        elapsedRecorded = 0;
     }
 
     function skip() {
+        isSkipping = true;
         stop();
+        isSkipping = false;
         if (state === STATES.IDLE) {
             transitionTo(STATES.WORK);
             return;
