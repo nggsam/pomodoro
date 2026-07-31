@@ -473,6 +473,32 @@ body {
   text-overflow: ellipsis;
 }
 
+.task-item__edit {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 2px;
+  opacity: 0;
+  transition: all var(--transition);
+}
+
+.task-item:hover .task-item__edit { opacity: 1; }
+.task-item__edit:hover { color: var(--accent); }
+
+.task-item__edit-input {
+  flex: 1;
+  min-width: 0;
+  font-size: inherit;
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+}
+
 .task-item__count {
   font-size: 0.72rem;
   font-weight: 600;

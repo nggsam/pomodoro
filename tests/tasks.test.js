@@ -80,6 +80,23 @@ describe('TaskManager', () => {
         });
     });
 
+    describe('updateName', () => {
+        it('renames a task with valid name', () => {
+            const task = tm.add('Original Name');
+            const updated = tm.updateName(task.id, 'New Name');
+            expect(updated.name).toBe('New Name');
+            expect(tm.getAll().find((t) => t.id === task.id).name).toBe('New Name');
+        });
+
+        it('does not rename if name is whitespace-only or empty', () => {
+            const task = tm.add('Original Name');
+            tm.updateName(task.id, '   ');
+            expect(tm.getAll().find((t) => t.id === task.id).name).toBe('Original Name');
+            tm.updateName(task.id, '');
+            expect(tm.getAll().find((t) => t.id === task.id).name).toBe('Original Name');
+        });
+    });
+
     describe('localStorage persistence', () => {
         it('persists tasks to localStorage', () => {
             tm.add('Persist me');
