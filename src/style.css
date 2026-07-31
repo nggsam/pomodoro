@@ -496,6 +496,38 @@ body {
 .task-item:hover .task-item__delete { opacity: 1; }
 .task-item__delete:hover { color: var(--danger); }
 
+.task-item__edit {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 2px;
+  opacity: 0;
+  transition: all var(--transition);
+}
+
+.task-item:hover .task-item__edit { opacity: 1; }
+.task-item__edit:hover { color: var(--accent); }
+
+.task-item__edit-input {
+  flex: 1;
+  background: var(--input-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  transition: border-color var(--transition);
+  outline: none;
+  width: 0; /* Allows flex box to shrink it if needed */
+}
+
+.task-item__edit-input:focus {
+  border-color: var(--accent);
+}
+
 /* --- Stats --- */
 .stats-grid {
   display: grid;
