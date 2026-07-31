@@ -96,4 +96,36 @@ describe('TaskManager', () => {
             expect(tm2.getAll()[0].name).toBe('Saved task');
         });
     });
+
+    describe('rename', () => {
+        it('renames a task and returns it', () => {
+            const task = tm.add('Original Name');
+            const updated = tm.rename(task.id, 'New Name');
+            expect(updated.name).toBe('New Name');
+            expect(tm.getAll().find((t) => t.id === task.id).name).toBe('New Name');
+        });
+
+        it('preserves other task details', () => {
+            const task = tm.add('Original');
+            tm.incrementPomodoro(task.id);
+            tm.complete(task.id);
+            const updated = tm.rename(task.id, 'New');
+            expect(updated.pomodoros).toBe(1);
+            expect(updated.completed).toBe(true);
+            expect(updated.id).toBe(task.id);
+        });
+
+        it('validates and rejects empty or blank names', () => {
+            const task = tm.add('Name');
+            expect(() => tm.rename(task.id, '')).toThrow('Task name cannot be empty');
+            expect(() => tm.rename(task.id, '   ')).toThrow('Task name cannot be empty');
+            expect(tm.getAll().find((t) => t.id === task.id).name).toBe('Name');
+        });
+
+        it('trims task names on success', () => {
+            const task = tm.add('Name');
+            const updated = tm.rename(task.id, '  Trimmed Name  ');
+            expect(updated.name).toBe('Trimmed Name');
+        });
+    });
 });
