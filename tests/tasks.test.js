@@ -60,6 +60,41 @@ describe('TaskManager', () => {
         });
     });
 
+    describe('update', () => {
+        it('updates task name and estimatedPomodoros', () => {
+            const task = tm.add('Initial name');
+            expect(task.estimatedPomodoros).toBe(1);
+
+            const updated = tm.update(task.id, { name: 'Updated name', estimatedPomodoros: 4 });
+            expect(updated.name).toBe('Updated name');
+            expect(updated.estimatedPomodoros).toBe(4);
+
+            const stored = tm.getAll().find((t) => t.id === task.id);
+            expect(stored.name).toBe('Updated name');
+            expect(stored.estimatedPomodoros).toBe(4);
+        });
+
+        it('does not modify safe properties like id, createdAt, or pomodoros', () => {
+            const task = tm.add('Original Task');
+            const originalId = task.id;
+            const originalCreatedAt = task.createdAt;
+
+            const updated = tm.update(task.id, {
+                id: 'new-id',
+                createdAt: 123456,
+                completed: true,
+                pomodoros: 10,
+                name: 'New Name'
+            });
+
+            expect(updated.id).toBe(originalId);
+            expect(updated.createdAt).toBe(originalCreatedAt);
+            expect(updated.completed).toBe(false);
+            expect(updated.pomodoros).toBe(0);
+            expect(updated.name).toBe('New Name');
+        });
+    });
+
     describe('incrementPomodoro', () => {
         it('increments pomodoro count', () => {
             const task = tm.add('Count me');

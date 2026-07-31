@@ -136,6 +136,30 @@
         </div>
       </div>
     </div>
+
+    <!-- Task Details Modal -->
+    <div class="modal-overlay" id="task-details-modal" hidden>
+      <div class="modal">
+        <div class="modal__header">
+          <h2 class="modal__title">Edit Task</h2>
+          <button id="btn-close-task-details" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="modal__body">
+          <label class="setting-row">
+            <span>Task Name</span>
+            <input type="text" id="edit-task-name" class="setting-input" maxlength="80" />
+          </label>
+          <label class="setting-row">
+            <span>Estimated Pomodoros</span>
+            <input type="number" id="edit-task-estimated" class="setting-input" min="1" max="100" />
+          </label>
+        </div>
+        <div class="modal__footer">
+          <button id="btn-cancel-task-details" class="control-btn">Cancel</button>
+          <button id="btn-save-task-details" class="control-btn control-btn--primary">Save</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/src/app.js"></script>

@@ -8,7 +8,11 @@ const STORAGE_KEY = 'pomodoro_tasks';
 function loadTasks() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        return parsed.map((t) => ({
+            ...t,
+            estimatedPomodoros: t.estimatedPomodoros || 1,
+        }));
     } catch {
         return [];
     }
@@ -39,11 +43,26 @@ export function createTaskManager() {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
             name,
             pomodoros: 0,
+            estimatedPomodoros: 1,
             completed: false,
             createdAt: Date.now(),
         };
         tasks.push(task);
         saveTasks(tasks);
+        return task;
+    }
+
+    function update(id, updates) {
+        const task = tasks.find((t) => t.id === id);
+        if (task) {
+            const safeUpdates = { ...updates };
+            delete safeUpdates.id;
+            delete safeUpdates.createdAt;
+            delete safeUpdates.completed;
+            delete safeUpdates.pomodoros;
+            Object.assign(task, safeUpdates);
+            saveTasks(tasks);
+        }
         return task;
     }
 
@@ -83,6 +102,7 @@ export function createTaskManager() {
         getActive,
         setActive,
         add,
+        update,
         complete,
         remove,
         incrementPomodoro,

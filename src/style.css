@@ -482,7 +482,8 @@ body {
   border-radius: var(--radius-full);
 }
 
-.task-item__delete {
+.task-item__delete,
+.task-item__edit {
   background: none;
   border: none;
   color: var(--text-muted);
@@ -493,8 +494,10 @@ body {
   transition: all var(--transition);
 }
 
-.task-item:hover .task-item__delete { opacity: 1; }
+.task-item:hover .task-item__delete,
+.task-item:hover .task-item__edit { opacity: 1; }
 .task-item__delete:hover { color: var(--danger); }
+.task-item__edit:hover { color: var(--accent); }
 
 /* --- Stats --- */
 .stats-grid {
