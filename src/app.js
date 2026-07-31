@@ -196,6 +196,59 @@ btnSkip.addEventListener('click', () => {
 });
 
 // ---- Tasks ----
+function enterEditMode(li, t) {
+    if (li.querySelector('.task-item__edit-input')) return;
+
+    const nameSpan = li.querySelector('.task-item__name');
+    const editBtn = li.querySelector('.task-item__edit');
+
+    if (editBtn) editBtn.style.display = 'none';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'task-item__edit-input';
+    input.value = t.name;
+    input.dataset.action = 'edit-input';
+
+    if (nameSpan) {
+        nameSpan.parentNode.replaceChild(input, nameSpan);
+    }
+
+    input.focus();
+    input.select();
+
+    let isFinished = false;
+
+    function finishEdit(save) {
+        if (isFinished) return;
+        isFinished = true;
+
+        if (save) {
+            const newName = input.value.trim();
+            if (newName && newName !== t.name) {
+                tasks.updateName(t.id, newName);
+            }
+        }
+        renderTasks();
+    }
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            finishEdit(true);
+        } else if (e.key === 'Escape') {
+            finishEdit(false);
+        }
+    });
+
+    input.addEventListener('blur', () => {
+        finishEdit(true);
+    });
+
+    input.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+}
+
 function renderTasks() {
     const allTasks = tasks.getAll();
     const active = tasks.getActive();
@@ -207,9 +260,18 @@ function renderTasks() {
         li.innerHTML = `
       <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
       <span class="task-item__name">${escapeHtml(t.name)}</span>
+      <button class="task-item__edit" data-action="edit" data-id="${t.id}" title="Edit">✎</button>
       <span class="task-item__count">🍅 ${t.pomodoros}</span>
       <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
     `;
+
+        const nameSpan = li.querySelector('.task-item__name');
+        if (nameSpan) {
+            nameSpan.addEventListener('dblclick', () => {
+                enterEditMode(li, t);
+            });
+        }
+
         // Click to set active
         li.addEventListener('click', (e) => {
             if (e.target.dataset.action) return;
@@ -227,10 +289,31 @@ taskList.addEventListener('click', (e) => {
 
     if (action === 'complete') {
         tasks.complete(id);
+        renderTasks();
     } else if (action === 'delete') {
         tasks.remove(id);
+        renderTasks();
+    } else if (action === 'edit') {
+        const li = e.target.closest('li');
+        const t = tasks.getAll().find((task) => task.id === id);
+        if (li && t) {
+            enterEditMode(li, t);
+        }
     }
-    renderTasks();
+});
+
+taskList.addEventListener('dblclick', (e) => {
+    if (e.target.classList.contains('task-item__name')) {
+        const li = e.target.closest('li');
+        const editBtn = li ? li.querySelector('.task-item__edit') : null;
+        const id = editBtn ? editBtn.dataset.id : null;
+        if (id) {
+            const t = tasks.getAll().find((task) => task.id === id);
+            if (li && t) {
+                enterEditMode(li, t);
+            }
+        }
+    }
 });
 
 taskForm.addEventListener('submit', (e) => {
