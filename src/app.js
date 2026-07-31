@@ -33,6 +33,15 @@ const taskForm = $('#task-form');
 const taskInput = $('#task-input');
 const taskList = $('#task-list');
 
+const taskDetailsModal = $('#task-details-modal');
+const btnCloseTaskDetails = $('#btn-close-task-details');
+const btnCancelTaskDetails = $('#btn-cancel-task-details');
+const btnSaveTaskDetails = $('#btn-save-task-details');
+const editTaskName = $('#edit-task-name');
+const editTaskEstimated = $('#edit-task-estimated');
+
+let editingTaskId = null;
+
 const statTotal = $('#stat-total');
 const statMinutes = $('#stat-minutes');
 const statStreak = $('#stat-streak');
@@ -207,7 +216,8 @@ function renderTasks() {
         li.innerHTML = `
       <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
       <span class="task-item__name">${escapeHtml(t.name)}</span>
-      <span class="task-item__count">🍅 ${t.pomodoros}</span>
+      <span class="task-item__count">🍅 ${t.pomodoros}/${t.estimatedPomodoros || 1}</span>
+      <button class="task-item__edit" data-action="edit" data-id="${t.id}" title="Edit">✏️</button>
       <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
     `;
         // Click to set active
@@ -229,6 +239,8 @@ taskList.addEventListener('click', (e) => {
         tasks.complete(id);
     } else if (action === 'delete') {
         tasks.remove(id);
+    } else if (action === 'edit') {
+        openTaskDetailsModal(id);
     }
     renderTasks();
 });
@@ -349,6 +361,54 @@ btnSaveSettings.addEventListener('click', () => {
     updateDots();
 
     settingsModal.hidden = true;
+});
+
+// ---- Task Details Modal ----
+function openTaskDetailsModal(id) {
+    const task = tasks.getAll().find((t) => t.id === id);
+    if (!task) return;
+
+    editingTaskId = id;
+    editTaskName.value = task.name;
+    editTaskEstimated.value = task.estimatedPomodoros || 1;
+    taskDetailsModal.hidden = false;
+}
+
+btnCloseTaskDetails.addEventListener('click', () => {
+    taskDetailsModal.hidden = true;
+});
+
+btnCancelTaskDetails.addEventListener('click', () => {
+    taskDetailsModal.hidden = true;
+});
+
+taskDetailsModal.addEventListener('click', (e) => {
+    if (e.target === taskDetailsModal) {
+        taskDetailsModal.hidden = true;
+    }
+});
+
+btnSaveTaskDetails.addEventListener('click', () => {
+    const name = editTaskName.value.trim();
+    const estimated = parseInt(editTaskEstimated.value, 10);
+
+    if (!name) {
+        alert('Task name cannot be empty');
+        return;
+    }
+
+    if (isNaN(estimated) || estimated < 1) {
+        alert('Estimated pomodoros must be a positive integer');
+        return;
+    }
+
+    tasks.update(editingTaskId, {
+        name,
+        estimatedPomodoros: estimated,
+    });
+
+    taskDetailsModal.hidden = true;
+    renderTasks();
 });
 
 function clamp(val, min, max) {
