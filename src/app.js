@@ -7,12 +7,14 @@ import { createTaskManager } from './tasks.js';
 import { createStatsManager } from './stats.js';
 import { createSoundManager } from './sounds.js';
 import { createSettingsManager } from './settings.js';
+import { createSessionManager } from './session.js';
 
 // ---- Managers ----
 const settings = createSettingsManager();
 const tasks = createTaskManager();
 const stats = createStatsManager();
 const sounds = createSoundManager();
+const session = createSessionManager();
 
 // ---- DOM References ----
 const $ = (sel) => document.querySelector(sel);
@@ -70,6 +72,13 @@ function formatTime(seconds) {
     return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 
+function saveSession() {
+    session.save({
+        timer: timer.getState(),
+        activeTaskId: tasks.getActive()?.id || null,
+    });
+}
+
 function stateLabel(state) {
     switch (state) {
         case STATES.WORK: return 'Focus time';
@@ -93,6 +102,7 @@ function handleTick({ remaining, total, state }) {
     const progress = 1 - remaining / total;
     timerRingProgress.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - progress);
     document.title = `${formatTime(remaining)} — Pomodoro`;
+    saveSession();
 }
 
 function handleComplete({ state, completedPomodoros }) {
@@ -132,6 +142,8 @@ function handleStateChange({ from, to }) {
     } else if (to !== STATES.WORK) {
         sounds.stop();
     }
+
+    saveSession();
 }
 
 function updateDots() {
@@ -172,6 +184,8 @@ btnStart.addEventListener('click', () => {
     if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
     }
+
+    saveSession();
 });
 
 btnReset.addEventListener('click', () => {
@@ -186,6 +200,7 @@ btnReset.addEventListener('click', () => {
     timerRingProgress.style.stroke = ringColor(STATES.WORK);
     updateDots();
     document.title = 'Pomodoro — Focus Timer';
+    saveSession();
 });
 
 btnSkip.addEventListener('click', () => {
@@ -193,6 +208,7 @@ btnSkip.addEventListener('click', () => {
     const { running } = timer.getState();
     updatePlayPauseIcon(running);
     if (!running) sounds.stop();
+    saveSession();
 });
 
 // ---- Tasks ----
@@ -215,6 +231,7 @@ function renderTasks() {
             if (e.target.dataset.action) return;
             tasks.setActive(t.id);
             renderTasks();
+            saveSession();
         });
         taskList.appendChild(li);
     });
@@ -231,6 +248,7 @@ taskList.addEventListener('click', (e) => {
         tasks.remove(id);
     }
     renderTasks();
+    saveSession();
 });
 
 taskForm.addEventListener('submit', (e) => {
@@ -241,6 +259,7 @@ taskForm.addEventListener('submit', (e) => {
     tasks.setActive(task.id);
     taskInput.value = '';
     renderTasks();
+    saveSession();
 });
 
 function escapeHtml(str) {
@@ -349,6 +368,7 @@ btnSaveSettings.addEventListener('click', () => {
     updateDots();
 
     settingsModal.hidden = true;
+    saveSession();
 });
 
 function clamp(val, min, max) {
@@ -384,10 +404,47 @@ function init() {
         b.classList.toggle('active', b.dataset.sound === savedSound);
     });
 
-    // Set initial timer display
-    timerDisplay.textContent = formatTime(settings.get('workDuration') * 60);
+    // Set initial timer display and defaults
     timerRingProgress.style.strokeDasharray = RING_CIRCUMFERENCE;
     timerRingProgress.style.strokeDashoffset = 0;
+
+    // Restore saved session if valid
+    const savedSession = session.get();
+    if (savedSession) {
+        if (savedSession.activeTaskId) {
+            tasks.setActive(savedSession.activeTaskId);
+        }
+        if (savedSession.timer) {
+            timer.restoreState(savedSession.timer);
+        }
+
+        const currentTimerState = timer.getState();
+        timerDisplay.textContent = formatTime(currentTimerState.remaining);
+        timerStateLabel.textContent = stateLabel(currentTimerState.state);
+        timerStateLabel.dataset.state = currentTimerState.state;
+        timerRingProgress.style.stroke = ringColor(currentTimerState.state);
+
+        const progress = 1 - currentTimerState.remaining / currentTimerState.total;
+        timerRingProgress.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - progress);
+
+        updatePlayPauseIcon(currentTimerState.running);
+        
+        document.title = currentTimerState.state === STATES.IDLE ? 'Pomodoro — Focus Timer' : `${formatTime(currentTimerState.remaining)} — Pomodoro`;
+
+        if (currentTimerState.running && currentTimerState.state === STATES.WORK && savedSound !== 'none') {
+            sounds.play(savedSound);
+        }
+    } else {
+        // Default initial timer display
+        timerDisplay.textContent = formatTime(settings.get('workDuration') * 60);
+        timerStateLabel.textContent = 'Ready to focus';
+        timerStateLabel.dataset.state = 'idle';
+        timerRingProgress.style.stroke = ringColor(STATES.WORK);
+        updatePlayPauseIcon(false);
+    }
+
+    // Update pomodoro dots
+    updateDots();
 
     // Render
     renderTasks();
