@@ -78,6 +78,18 @@ export function createTaskManager() {
         return null;
     }
 
+    function rename(id, newName) {
+        if (!newName || !newName.trim()) {
+            throw new Error('Task name cannot be empty');
+        }
+        const task = tasks.find((t) => t.id === id);
+        if (task) {
+            task.name = newName.trim();
+            saveTasks(tasks);
+        }
+        return task;
+    }
+
     return {
         getAll,
         getActive,
@@ -87,6 +99,7 @@ export function createTaskManager() {
         remove,
         incrementPomodoro,
         incrementActivePomodoro,
+        rename,
     };
 }
 

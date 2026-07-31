@@ -196,6 +196,8 @@ btnSkip.addEventListener('click', () => {
 });
 
 // ---- Tasks ----
+let editingTaskId = null;
+
 function renderTasks() {
     const allTasks = tasks.getAll();
     const active = tasks.getActive();
@@ -204,15 +206,78 @@ function renderTasks() {
     allTasks.forEach((t) => {
         const li = document.createElement('li');
         li.className = `task-item${t.completed ? ' completed' : ''}${active && active.id === t.id ? ' active' : ''}`;
-        li.innerHTML = `
+        
+        const isEditing = editingTaskId === t.id;
+
+        if (isEditing) {
+            li.innerHTML = `
+      <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete" disabled>${t.completed ? '✓' : ''}</button>
+      <input class="task-item__edit-input" type="text" value="${escapeHtml(t.name)}" data-id="${t.id}" />
+      <span class="task-item__count">🍅 ${t.pomodoros}</span>
+      <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete" disabled>✕</button>
+    `;
+            const input = li.querySelector('.task-item__edit-input');
+            setTimeout(() => {
+                input.focus();
+                input.select();
+            }, 0);
+
+            let handled = false;
+            const saveEdit = () => {
+                if (handled) return;
+                handled = true;
+                const newName = input.value.trim();
+                if (!newName) {
+                    editingTaskId = null;
+                    renderTasks();
+                    return;
+                }
+                try {
+                    tasks.rename(t.id, newName);
+                } catch (err) {
+                    console.error(err);
+                }
+                editingTaskId = null;
+                renderTasks();
+            };
+
+            const cancelEdit = () => {
+                if (handled) return;
+                handled = true;
+                editingTaskId = null;
+                renderTasks();
+            };
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveEdit();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    cancelEdit();
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => {
+                    saveEdit();
+                }, 100);
+            });
+
+        } else {
+            li.innerHTML = `
       <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
       <span class="task-item__name">${escapeHtml(t.name)}</span>
       <span class="task-item__count">🍅 ${t.pomodoros}</span>
+      <button class="task-item__edit" data-action="edit" data-id="${t.id}" title="Edit">✏️</button>
       <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
     `;
+        }
+
         // Click to set active
         li.addEventListener('click', (e) => {
             if (e.target.dataset.action) return;
+            if (isEditing) return;
             tasks.setActive(t.id);
             renderTasks();
         });
@@ -229,6 +294,8 @@ taskList.addEventListener('click', (e) => {
         tasks.complete(id);
     } else if (action === 'delete') {
         tasks.remove(id);
+    } else if (action === 'edit') {
+        editingTaskId = id;
     }
     renderTasks();
 });
