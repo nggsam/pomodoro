@@ -150,6 +150,17 @@ export function createTimer(options = {}) {
         };
     }
 
+    function restoreState(savedState) {
+        if (!savedState) return;
+        state = savedState.state ?? state;
+        remaining = savedState.remaining ?? remaining;
+        total = savedState.total ?? total;
+        completedPomodoros = savedState.completedPomodoros ?? completedPomodoros;
+        if (savedState.running) {
+            start();
+        }
+    }
+
     // For testing: advance timer by n seconds without real-time delay
     function _simulateTicks(n) {
         for (let i = 0; i < n; i++) {
@@ -165,6 +176,7 @@ export function createTimer(options = {}) {
         stop,
         getState,
         updateConfig,
+        restoreState,
         _simulateTicks,
     };
 }
