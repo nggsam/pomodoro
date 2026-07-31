@@ -78,6 +78,15 @@ export function createTaskManager() {
         return null;
     }
 
+    function updateName(id, name) {
+        const task = tasks.find((t) => t.id === id);
+        if (task && name.trim()) {
+            task.name = name.trim();
+            saveTasks(tasks);
+        }
+        return task;
+    }
+
     return {
         getAll,
         getActive,
@@ -87,6 +96,7 @@ export function createTaskManager() {
         remove,
         incrementPomodoro,
         incrementActivePomodoro,
+        updateName,
     };
 }
 

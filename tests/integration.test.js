@@ -131,6 +131,16 @@ describe('Integration Tests', () => {
             expect(tm.getAll().find((t) => t.id === t1.id).pomodoros).toBe(2);
             expect(tm.getAll().find((t) => t.id === t2.id).pomodoros).toBe(1);
 
+            // Rename task
+            const originalCreatedAt = t2.createdAt;
+            tm.updateName(t2.id, 'Refined code');
+            const renamedT2 = tm.getAll().find((t) => t.id === t2.id);
+            expect(renamedT2.name).toBe('Refined code');
+            expect(renamedT2.id).toBe(t2.id);
+            expect(renamedT2.completed).toBe(false);
+            expect(renamedT2.pomodoros).toBe(1);
+            expect(renamedT2.createdAt).toBe(originalCreatedAt);
+
             // Complete a task
             tm.complete(t1.id);
             expect(tm.getAll().find((t) => t.id === t1.id).completed).toBe(true);
@@ -139,6 +149,7 @@ describe('Integration Tests', () => {
             tm.remove(t1.id);
             expect(tm.getAll()).toHaveLength(1);
             expect(tm.getAll()[0].id).toBe(t2.id);
+            expect(tm.getAll()[0].name).toBe('Refined code');
         });
     });
 

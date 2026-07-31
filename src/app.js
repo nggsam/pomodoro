@@ -14,6 +14,8 @@ const tasks = createTaskManager();
 const stats = createStatsManager();
 const sounds = createSoundManager();
 
+let editingTaskId = null;
+
 // ---- DOM References ----
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -201,23 +203,84 @@ function renderTasks() {
     const active = tasks.getActive();
     taskList.innerHTML = '';
 
+    let inputToFocus = null;
+
     allTasks.forEach((t) => {
         const li = document.createElement('li');
         li.className = `task-item${t.completed ? ' completed' : ''}${active && active.id === t.id ? ' active' : ''}`;
-        li.innerHTML = `
-      <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
-      <span class="task-item__name">${escapeHtml(t.name)}</span>
-      <span class="task-item__count">🍅 ${t.pomodoros}</span>
-      <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
-    `;
+        
+        if (t.id === editingTaskId) {
+            li.innerHTML = `
+                <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
+                <input type="text" class="task-item__edit-input" />
+                <span class="task-item__count">🍅 ${t.pomodoros}</span>
+                <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
+            `;
+            const input = li.querySelector('.task-item__edit-input');
+            input.value = t.name;
+            inputToFocus = input;
+
+            let isFinished = false;
+            const finishEdit = (save) => {
+                if (isFinished) return;
+                isFinished = true;
+                if (save) {
+                    const val = input.value.trim();
+                    if (val) {
+                        tasks.updateName(t.id, val);
+                    }
+                }
+                editingTaskId = null;
+                renderTasks();
+            };
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    finishEdit(true);
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    finishEdit(false);
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                finishEdit(true);
+            });
+        } else {
+            li.innerHTML = `
+                <button class="task-item__check" data-action="complete" data-id="${t.id}" title="Complete">${t.completed ? '✓' : ''}</button>
+                <span class="task-item__name">${escapeHtml(t.name)}</span>
+                <button class="task-item__edit" data-action="edit" data-id="${t.id}" title="Edit Task">✏️</button>
+                <span class="task-item__count">🍅 ${t.pomodoros}</span>
+                <button class="task-item__delete" data-action="delete" data-id="${t.id}" title="Delete">✕</button>
+            `;
+
+            const nameSpan = li.querySelector('.task-item__name');
+            if (nameSpan) {
+                nameSpan.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    editingTaskId = t.id;
+                    renderTasks();
+                });
+            }
+        }
+
         // Click to set active
         li.addEventListener('click', (e) => {
             if (e.target.dataset.action) return;
+            if (e.target.classList.contains('task-item__edit-input')) return;
             tasks.setActive(t.id);
             renderTasks();
         });
+
         taskList.appendChild(li);
     });
+
+    if (inputToFocus) {
+        inputToFocus.focus();
+        inputToFocus.select();
+    }
 }
 
 taskList.addEventListener('click', (e) => {
@@ -229,6 +292,8 @@ taskList.addEventListener('click', (e) => {
         tasks.complete(id);
     } else if (action === 'delete') {
         tasks.remove(id);
+    } else if (action === 'edit') {
+        editingTaskId = id;
     }
     renderTasks();
 });
