@@ -13,12 +13,14 @@ export function createSoundManager() {
 
     function ensureContext() {
         if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioCtx = new AudioContextClass();
             gainNode = audioCtx.createGain();
             gainNode.gain.value = volume;
             gainNode.connect(audioCtx.destination);
         }
-        if (audioCtx.state === 'suspended') {
+        if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
             audioCtx.resume();
         }
     }
@@ -140,5 +142,54 @@ export function createSoundManager() {
         return { currentSound, volume, playing };
     }
 
-    return { play, stop, setVolume, getState };
+    function playChime() {
+        try {
+            ensureContext();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime || 0;
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5 arpeggio
+
+            notes.forEach((freq, index) => {
+                const osc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                if (osc.frequency && typeof osc.frequency.setValueAtTime === 'function') {
+                    osc.frequency.setValueAtTime(freq, now + index * 0.15);
+                } else if (osc.frequency) {
+                    osc.frequency.value = freq;
+                }
+
+                const startTime = now + index * 0.15;
+                const stopTime = startTime + 0.4;
+
+                const initialGain = gainNode ? 1 : volume;
+                if (noteGain.gain && typeof noteGain.gain.setValueAtTime === 'function' && typeof noteGain.gain.exponentialRampToValueAtTime === 'function') {
+                    noteGain.gain.setValueAtTime(initialGain, startTime);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, stopTime);
+                } else if (noteGain.gain) {
+                    noteGain.gain.value = initialGain;
+                }
+
+                if (gainNode) {
+                    noteGain.connect(gainNode);
+                } else {
+                    noteGain.connect(audioCtx.destination);
+                }
+                osc.connect(noteGain);
+
+                if (typeof osc.start === 'function') {
+                    osc.start(startTime);
+                }
+                if (typeof osc.stop === 'function') {
+                    osc.stop(stopTime);
+                }
+            });
+        } catch {
+            // Context/Audio unsupported or blocked
+        }
+    }
+
+    return { play, stop, setVolume, getState, playChime };
 }
