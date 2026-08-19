@@ -95,6 +95,18 @@ function handleTick({ remaining, total, state }) {
     document.title = `${formatTime(remaining)} — Pomodoro`;
 }
 
+function notifySessionComplete(title, body) {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+            new Notification(title, { body });
+            return;
+        } catch {
+            // Fall back to audio chime if Notification throws
+        }
+    }
+    sounds.playChime();
+}
+
 function handleComplete({ state, completedPomodoros }) {
     if (state === STATES.WORK) {
         const s = settings.getAll();
@@ -103,14 +115,9 @@ function handleComplete({ state, completedPomodoros }) {
         renderStats();
         renderTasks();
 
-        // Notification
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('Pomodoro Complete! 🍅', { body: 'Time for a break.' });
-        }
+        notifySessionComplete('Pomodoro Complete! 🍅', 'Time for a break.');
     } else {
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('Break Over! 💪', { body: 'Time to focus.' });
-        }
+        notifySessionComplete('Break Over! 💪', 'Time to focus.');
     }
 }
 

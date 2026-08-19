@@ -13,13 +13,23 @@ export function createSoundManager() {
 
     function ensureContext() {
         if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            gainNode = audioCtx.createGain();
-            gainNode.gain.value = volume;
-            gainNode.connect(audioCtx.destination);
+            const AudioContextClass = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+            if (AudioContextClass) {
+                audioCtx = new AudioContextClass();
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = volume;
+                gainNode.connect(audioCtx.destination);
+            }
         }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            try {
+                const res = audioCtx.resume();
+                if (res && typeof res.catch === 'function') {
+                    res.catch(() => {});
+                }
+            } catch {
+                /* ignore context resume errors */
+            }
         }
     }
 
@@ -136,9 +146,48 @@ export function createSoundManager() {
         if (gainNode) gainNode.gain.value = volume;
     }
 
+    function playChime() {
+        ensureContext();
+        if (!audioCtx || !gainNode) return;
+
+        try {
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const chimeGain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now); // D5 chime tone
+
+            chimeGain.gain.setValueAtTime(0.001, now);
+            if (typeof chimeGain.gain.exponentialRampToValueAtTime === 'function') {
+                chimeGain.gain.exponentialRampToValueAtTime(1.0, now + 0.02);
+                chimeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+            } else {
+                chimeGain.gain.value = 1.0;
+            }
+
+            osc.connect(chimeGain);
+            chimeGain.connect(gainNode);
+
+            osc.onended = () => {
+                try {
+                    osc.disconnect();
+                    chimeGain.disconnect();
+                } catch {
+                    /* ignore cleanup errors */
+                }
+            };
+
+            osc.start(now);
+            osc.stop(now + 0.6);
+        } catch {
+            /* ignore playback errors under restricted browser conditions */
+        }
+    }
+
     function getState() {
         return { currentSound, volume, playing };
     }
 
-    return { play, stop, setVolume, getState };
+    return { play, stop, setVolume, getState, playChime, chime: playChime };
 }
