@@ -102,15 +102,25 @@ function handleComplete({ state, completedPomodoros }) {
         tasks.incrementActivePomodoro();
         renderStats();
         renderTasks();
+    }
 
-        // Notification
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('Pomodoro Complete! 🍅', { body: 'Time for a break.' });
+    // Notification with Audio Fallback
+    let notificationShown = false;
+    if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+            if (state === STATES.WORK) {
+                new Notification('Pomodoro Complete! 🍅', { body: 'Time for a break.' });
+            } else {
+                new Notification('Break Over! 💪', { body: 'Time to focus.' });
+            }
+            notificationShown = true;
+        } catch {
+            notificationShown = false;
         }
-    } else {
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('Break Over! 💪', { body: 'Time to focus.' });
-        }
+    }
+
+    if (!notificationShown) {
+        sounds.playChime();
     }
 }
 
