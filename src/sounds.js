@@ -10,16 +10,95 @@ export function createSoundManager() {
     let currentSound = 'none';
     let volume = 0.3;
     let playing = false;
+    let gestureListenerAttached = false;
 
     function ensureContext() {
         if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtxClass) return null;
+            audioCtx = new AudioCtxClass();
             gainNode = audioCtx.createGain();
             gainNode.gain.value = volume;
             gainNode.connect(audioCtx.destination);
+
+            audioCtx.onstatechange = () => {
+                if (audioCtx.state === 'running') {
+                    detachGestureListener();
+                    if (currentSound !== 'none') {
+                        playing = true;
+                    }
+                } else if (audioCtx.state === 'suspended') {
+                    playing = false;
+                }
+            };
         }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+        return audioCtx;
+    }
+
+    function attachGestureListener() {
+        if (gestureListenerAttached) return;
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('pointerdown', handlePointerDown);
+            gestureListenerAttached = true;
+        }
+    }
+
+    function detachGestureListener() {
+        if (!gestureListenerAttached) return;
+        if (typeof window !== 'undefined' && window.removeEventListener) {
+            window.removeEventListener('pointerdown', handlePointerDown);
+            gestureListenerAttached = false;
+        }
+    }
+
+    function handlePointerDown() {
+        attemptResume();
+    }
+
+    function attemptResume() {
+        if (!audioCtx) return;
+
+        if (audioCtx.state === 'running') {
+            detachGestureListener();
+            if (currentSound !== 'none') {
+                playing = true;
+            }
+            return;
+        }
+
+        try {
+            const promise = audioCtx.resume();
+            if (promise && typeof promise.then === 'function') {
+                promise
+                    .then(() => {
+                        if (audioCtx.state === 'running') {
+                            detachGestureListener();
+                            if (currentSound !== 'none') {
+                                playing = true;
+                            }
+                        } else {
+                            playing = false;
+                            attachGestureListener();
+                        }
+                    })
+                    .catch(() => {
+                        playing = false;
+                        attachGestureListener();
+                    });
+            } else {
+                if (audioCtx.state === 'running') {
+                    detachGestureListener();
+                    if (currentSound !== 'none') {
+                        playing = true;
+                    }
+                } else {
+                    playing = false;
+                    attachGestureListener();
+                }
+            }
+        } catch {
+            playing = false;
+            attachGestureListener();
         }
     }
 
@@ -112,10 +191,25 @@ export function createSoundManager() {
                 break;
             default:
                 currentSound = 'none';
+                detachGestureListener();
+                playing = false;
                 return;
         }
-        sourceNode.start();
-        playing = true;
+        if (sourceNode) {
+            sourceNode.start();
+        }
+
+        if (audioCtx) {
+            if (audioCtx.state === 'running') {
+                playing = true;
+                detachGestureListener();
+            } else {
+                playing = false;
+                attemptResume();
+            }
+        } else {
+            playing = false;
+        }
     }
 
     function stopSource() {
@@ -129,6 +223,7 @@ export function createSoundManager() {
     function stop() {
         stopSource();
         currentSound = 'none';
+        detachGestureListener();
     }
 
     function setVolume(v) {
